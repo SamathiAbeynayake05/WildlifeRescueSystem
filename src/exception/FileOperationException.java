@@ -1,13 +1,7 @@
-
 package exception;
 
-public class FileOperationException extends Exception {
-
+public class FileOperationException extends RescueException {
     public FileOperationException(String message) {
-        super(message);
-    }
-
-    public FileOperationException(String message, Throwable cause) {
-        super(message, cause);
+        super(message, "E07");
     }
 }

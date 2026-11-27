@@ -1,9 +1,7 @@
-
 package exception;
 
-public class InvalidTeamException extends Exception {
-
+public class InvalidTeamException extends RescueException {
     public InvalidTeamException(String message) {
-        super(message);
+        super(message, "E04");
     }
 }

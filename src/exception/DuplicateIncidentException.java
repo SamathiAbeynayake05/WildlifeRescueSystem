@@ -1,9 +1,7 @@
-
 package exception;
 
-public class DuplicateIncidentException extends Exception {
-
+public class DuplicateIncidentException extends RescueException {
     public DuplicateIncidentException(String message) {
-        super(message);
+        super(message, "E05");
     }
 }

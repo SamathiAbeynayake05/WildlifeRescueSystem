@@ -1,9 +1,7 @@
-
 package exception;
 
-public class MissingLocationException extends Exception {
-
+public class MissingLocationException extends RescueException {
     public MissingLocationException(String message) {
-        super(message);
+        super(message, "E03");
     }
 }
