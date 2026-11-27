@@ -6,73 +6,38 @@ import java.util.List;
 
 public class RescueIncident {
 
-    private String incidentId;
-    private List<Animal> animals;
-    private String location;
-    private boolean immediateDanger;
-    private String specialRequirements;
-    private String reporterName;
-    private String reporterContact;
+    private final String incidentId;
+    private final Reporter reporter;
+    private final Animal animal;
+    private final String location;
+    private final int numberOfAnimals;
+    private final boolean immediateDanger;
+    private final List<String> specialRequirements;
+
+    private int priorityScore;
     private PriorityLevel priority;
     private IncidentStatus status;
+    private RescueTeam assignedTeam;
 
-    public RescueIncident(String incidentId, List<Animal> animals,
-                          String location, boolean immediateDanger,
-                          String specialRequirements, String reporterName,
-                          String reporterContact) {
+    public RescueIncident(String incidentId,
+                          Reporter reporter,
+                          Animal animal,
+                          String location,
+                          int numberOfAnimals,
+                          boolean immediateDanger,
+                          List<String> specialRequirements) {
 
         this.incidentId = incidentId;
-        this.animals = new ArrayList<>(animals);
+        this.reporter = reporter;
+        this.animal = animal;
         this.location = location;
+        this.numberOfAnimals = numberOfAnimals;
         this.immediateDanger = immediateDanger;
-        this.specialRequirements = specialRequirements;
-        this.reporterName = reporterName;
-        this.reporterContact = reporterContact;
+        this.specialRequirements = new ArrayList<>(specialRequirements);
+
+        this.priorityScore = 0;
         this.priority = PriorityLevel.LOW;
         this.status = IncidentStatus.REPORTED;
-    }
-
-    public String getIncidentId() {
-        return incidentId;
-    }
-
-    public List<Animal> getAnimals() {
-        return new ArrayList<>(animals);
-    }
-
-    public String getLocation() {
-        return location;
-    }
-
-    public boolean isImmediateDanger() {
-        return immediateDanger;
-    }
-
-    public String getSpecialRequirements() {
-        return specialRequirements;
-    }
-
-    public String getReporterName() {
-        return reporterName;
-    }
-
-    public String getReporterContact() {
-        return reporterContact;
-    }
-
-    public PriorityLevel getPriority() {
-        return priority;
-    }
-
-    public IncidentStatus getStatus() {
-        return status;
-    }
-
-    public void setPriority(PriorityLevel priority) {
-        this.priority = priority;
-    }
-
-    public void setStatus(IncidentStatus status) {
-        this.status = status;
+        this.assignedTeam = null;
     }
 }
