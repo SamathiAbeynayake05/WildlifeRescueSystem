@@ -2,6 +2,9 @@ package app;
 
 import model.*;
 import service.PriorityCalculator;
+import service.TeamMatcher;
+
+import java.util.List;
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -11,6 +14,23 @@ public class Main {
 
         PriorityCalculator calc = new PriorityCalculator();
         int score = calc.calculateScore(inc);
-        System.out.println(score + " -> " + calc.classify(score));   // 85 -> CRITICAL
+        System.out.println(score + " -> " + calc.classify(score));
+
+        RescueTeam t1 = new RescueTeam("T1",
+                List.of("Sam"), List.of("Mammal"), List.of("mammal handling"),
+                List.of(), 3);
+
+        RescueTeam t2 = new RescueTeam("T2",           // wrong skill
+                List.of("Kamal"), List.of("Mammal"), List.of("bird handling"),
+                List.of(), 3);
+
+        RescueTeam t3 = new RescueTeam("T3",           // right skill, but unavailable
+                List.of("Nimal"), List.of("Mammal"), List.of("mammal handling"),
+                List.of(), 3);
+        t3.setStatus(TeamStatus.UNAVAILABLE);
+
+        TeamMatcher matcher = new TeamMatcher();
+        List<RescueTeam> found = matcher.findSuitableTeams(inc, List.of(t1, t2, t3));
+        System.out.println(found.size() + " team(s): " + found.get(0).getTeamId());
     }
 }

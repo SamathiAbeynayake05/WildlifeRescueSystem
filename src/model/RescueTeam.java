@@ -37,4 +37,44 @@ public class RescueTeam {
     public String getTeamId() {
         return teamId;
     }
+    public boolean isAvailable() {
+        return status == TeamStatus.AVAILABLE && currentWorkload < maxIncidents;
+    }
+
+    public void incrementWorkload() { currentWorkload++; }
+    public void decrementWorkload() { if (currentWorkload > 0) currentWorkload--; }
+
+    public boolean canHandle(RescueIncident incident) {
+        String type = incident.getAnimal().getAnimalType();
+        boolean categoryOk = animalCategories.stream().anyMatch(c -> c.equalsIgnoreCase(type));
+
+        boolean skillOk = false;
+        for (String needed : incident.getAnimal().getRequiredSkills()) {
+            for (String have : skills) {
+                if (have.equalsIgnoreCase(needed)) skillOk = true;
+            }
+        }
+
+        boolean equipmentOk = true;
+        for (String req : incident.getSpecialRequirements()) {
+            boolean found = false;
+            for (Equipment e : equipment) {
+                if (e.matches(req)) found = true;
+            }
+            if (!found) equipmentOk = false;
+        }
+        return categoryOk && skillOk && equipmentOk;
+    }
+    public List<String> getMembers() { return members; }
+    public List<String> getAnimalCategories() { return animalCategories; }
+    public List<String> getSkills() { return skills; }
+    public List<Equipment> getEquipment() { return equipment; }
+    public int getMaxIncidents() { return maxIncidents; }
+
+    public TeamStatus getStatus() { return status; }
+    public void setStatus(TeamStatus status) { this.status = status; }
+
+    public int getCurrentWorkload() { return currentWorkload; }
+
+
 }

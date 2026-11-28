@@ -1,5 +1,7 @@
 package model;
 
+import java.util.List;
+
 public abstract class Animal {
     private final String species;
     private final AnimalCondition condition;
@@ -14,4 +16,5 @@ public abstract class Animal {
 
     public abstract String getAnimalType();
     public abstract String getDetail();
+    public abstract List<String> getRequiredSkills();
 }

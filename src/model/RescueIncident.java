@@ -1,6 +1,8 @@
 package model;
 
 import exception.MissingLocationException;
+import java.util.List;
+import java.util.ArrayList;
 
 public class RescueIncident {
     private final String incidentId;
@@ -44,4 +46,8 @@ public class RescueIncident {
     public void setStatus(IncidentStatus status) {
         this.status = status;
     }
+    private final List<String> specialRequirements = new ArrayList<>();
+
+    public List<String> getSpecialRequirements() { return specialRequirements; }
+    public void addRequirement(String item) { specialRequirements.add(item); }
 }

@@ -1,5 +1,7 @@
 package model;
 
+import java.util.List;
+
 public class Bird extends Animal {
     private final double wingSpan;
 
@@ -15,4 +17,7 @@ public class Bird extends Animal {
 
     @Override
     public String getDetail() { return String.valueOf(wingSpan); }
+    @Override
+    public List<String> getRequiredSkills() { return List.of("bird handling"); }
+
 }

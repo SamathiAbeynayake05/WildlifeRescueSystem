@@ -1,5 +1,7 @@
 package model;
 
+import java.util.List;
+
 public class Mammal extends Animal {
     private final String furType;
 
@@ -15,4 +17,6 @@ public class Mammal extends Animal {
 
     @Override
     public String getDetail() { return furType; }
+    @Override
+    public List<String> getRequiredSkills() { return List.of("mammal handling"); }
 }
