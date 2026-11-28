@@ -2,3 +2,4 @@ out/
 logs/
 reports/
 *.class
+.idea/
