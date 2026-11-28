@@ -34,4 +34,7 @@ public class RescueTeam {
         this.currentWorkload = 0;
     }
 
+    public String getTeamId() {
+        return teamId;
+    }
 }

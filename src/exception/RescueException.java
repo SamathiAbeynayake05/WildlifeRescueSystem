@@ -8,10 +8,6 @@ public class RescueException extends Exception {
         this.errorCode = errorCode;
     }
 
-    public RescueException(String message) {
-        this(message, "E00");
-    }
-
     public String getErrorCode() {
         return errorCode;
     }
