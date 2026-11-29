@@ -1,0 +1,3 @@
+incidentId,reporterId,reporterName,reporterContact,reporterType,animalType,species,condition,detail,location,numberOfAnimals,immediateDanger,specialRequirements,priorityScore,priority,status,teamId
+INC001,P1,Sam,0771234567,Public,Mammal,Dog,INJURED,short,"Galle Road, Colombo",2,true,net,85,CRITICAL,REPORTED,
+INC002,P2,Nimali,0712345678,Public,Bird,Crow,TRAPPED,0.5,Kandy lake,1,false,,40,MEDIUM,ASSIGNED,T1

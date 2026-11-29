@@ -34,12 +34,14 @@ public class Main {
         List<RescueTeam> found = matcher.findSuitableTeams(inc, List.of(t1, t2, t3));
         System.out.println(found.size() + " team(s): " + found.get(0).getTeamId());
 
-        FileManager fm = new FileManager("data/teams.csv");
+        FileManager fm = new FileManager("data/teams.csv", "data/incidents.csv");
         List<RescueTeam> loaded = fm.loadTeams();
-        System.out.println("Loaded " + loaded.size() + " teams");
-        for (RescueTeam t : loaded) {
-            System.out.println(t.toCSV());
+        List<RescueIncident> incidents = fm.loadIncidents(loaded);
+        System.out.println("Loaded " + loaded.size() + " teams, " + incidents.size() + " incidents");
+        for (RescueIncident i : incidents) {
+            System.out.println(i.toCSV());
         }
         fm.saveTeams(loaded);
+        fm.saveIncidents(incidents);
     }
 }

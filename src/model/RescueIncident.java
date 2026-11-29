@@ -1,6 +1,8 @@
 package model;
 
 import exception.MissingLocationException;
+import util.CsvUtil;
+
 import java.util.List;
 import java.util.ArrayList;
 
@@ -50,4 +52,18 @@ public class RescueIncident {
 
     public List<String> getSpecialRequirements() { return specialRequirements; }
     public void addRequirement(String item) { specialRequirements.add(item); }
+    private RescueTeam assignedTeam;
+
+    public RescueTeam getAssignedTeam() { return assignedTeam; }
+    public void assignTeam(RescueTeam team) { this.assignedTeam = team; }
+
+    public String toCSV() {
+        String teamId = assignedTeam == null ? "" : assignedTeam.getTeamId();
+        String level = priority == null ? "" : priority.name();
+        return CsvUtil.join(incidentId, reporter.getPersonId(), reporter.getName(),
+                reporter.getContactNumber(), reporter.getReporterType(),
+                animal.getAnimalType(), animal.getSpecies(), animal.getCondition(),
+                animal.getDetail(), location, numberOfAnimals, immediateDanger,
+                CsvUtil.joinList(specialRequirements), priorityScore, level, status, teamId);
+    }
 }

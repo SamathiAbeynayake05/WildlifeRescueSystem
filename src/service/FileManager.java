@@ -1,8 +1,16 @@
 package service;
 
 import exception.FileOperationException;
+import exception.InvalidAnimalTypeException;
 import exception.InvalidCSVDataException;
+import exception.MissingLocationException;
+import model.Animal;
+import model.AnimalCondition;
 import model.Equipment;
+import model.IncidentStatus;
+import model.PriorityLevel;
+import model.Reporter;
+import model.RescueIncident;
 import model.RescueTeam;
 import model.TeamStatus;
 import util.CsvUtil;
@@ -19,9 +27,11 @@ import java.util.List;
 public class FileManager {
 
     private final String teamsFile;
+    private final String incidentsFile;
 
-    public FileManager(String teamsFile) {
+    public FileManager(String teamsFile, String incidentsFile) {
         this.teamsFile = teamsFile;
+        this.incidentsFile = incidentsFile;
     }
 
     public List<RescueTeam> loadTeams() throws FileOperationException, InvalidCSVDataException {
@@ -83,6 +93,76 @@ public class FileManager {
             }
         } catch (IOException e) {
             throw new FileOperationException("Could not write " + teamsFile);
+        }
+    }
+    public List<RescueIncident> loadIncidents(List<RescueTeam> teams)
+            throws FileOperationException, InvalidCSVDataException {
+        Path path = Paths.get(incidentsFile);
+        if (!Files.exists(path)) {
+            throw new FileOperationException("File not found: " + incidentsFile);
+        }
+
+        List<RescueIncident> incidents = new ArrayList<>();
+        try (BufferedReader reader = Files.newBufferedReader(path)) {
+            reader.readLine();                           // header
+            String line;
+            int lineNo = 1;
+            while ((line = reader.readLine()) != null) {
+                lineNo++;
+                if (line.isBlank()) continue;
+                incidents.add(parseIncident(line, lineNo, teams));
+            }
+        } catch (IOException e) {
+            throw new FileOperationException("Could not read " + incidentsFile);
+        }
+        return incidents;
+    }
+
+    private RescueIncident parseIncident(String line, int lineNo, List<RescueTeam> teams)
+            throws InvalidCSVDataException {
+        List<String> p = CsvUtil.split(line);
+        if (p.size() != 17) {
+            throw new InvalidCSVDataException("Line " + lineNo + ": expected 17 columns but found " + p.size());
+        }
+        try {
+            Reporter reporter = new Reporter(p.get(1), p.get(2), p.get(3), p.get(4));
+            Animal animal = Animal.create(p.get(5), p.get(6), AnimalCondition.valueOf(p.get(7)), p.get(8));
+            RescueIncident incident = new RescueIncident(p.get(0), reporter, animal, p.get(9),
+                    Integer.parseInt(p.get(10)), Boolean.parseBoolean(p.get(11)));
+
+            for (String req : CsvUtil.splitList(p.get(12))) {
+                incident.addRequirement(req);
+            }
+            if (!p.get(14).isBlank()) {
+                incident.setPriority(Integer.parseInt(p.get(13)), PriorityLevel.valueOf(p.get(14)));
+            }
+            incident.setStatus(IncidentStatus.valueOf(p.get(15)));
+
+            if (!p.get(16).isBlank()) {
+                for (RescueTeam team : teams) {
+                    if (team.getTeamId().equals(p.get(16))) {
+                        incident.assignTeam(team);
+                    }
+                }
+            }
+            return incident;
+        } catch (IllegalArgumentException | InvalidAnimalTypeException | MissingLocationException e) {
+            throw new InvalidCSVDataException("Line " + lineNo + ": " + e.getMessage());
+        }
+    }
+
+    public void saveIncidents(List<RescueIncident> incidents) throws FileOperationException {
+        try (BufferedWriter writer = Files.newBufferedWriter(Paths.get(incidentsFile))) {
+            writer.write("incidentId,reporterId,reporterName,reporterContact,reporterType,animalType,"
+                    + "species,condition,detail,location,numberOfAnimals,immediateDanger,"
+                    + "specialRequirements,priorityScore,priority,status,teamId");
+            writer.newLine();
+            for (RescueIncident incident : incidents) {
+                writer.write(incident.toCSV());
+                writer.newLine();
+            }
+        } catch (IOException e) {
+            throw new FileOperationException("Could not write " + incidentsFile);
         }
     }
 }
