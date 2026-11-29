@@ -1,6 +1,7 @@
 package app;
 
 import model.*;
+import service.FileManager;
 import service.PriorityCalculator;
 import service.TeamMatcher;
 
@@ -32,5 +33,13 @@ public class Main {
         TeamMatcher matcher = new TeamMatcher();
         List<RescueTeam> found = matcher.findSuitableTeams(inc, List.of(t1, t2, t3));
         System.out.println(found.size() + " team(s): " + found.get(0).getTeamId());
+
+        FileManager fm = new FileManager("data/teams.csv");
+        List<RescueTeam> loaded = fm.loadTeams();
+        System.out.println("Loaded " + loaded.size() + " teams");
+        for (RescueTeam t : loaded) {
+            System.out.println(t.toCSV());
+        }
+        fm.saveTeams(loaded);
     }
 }

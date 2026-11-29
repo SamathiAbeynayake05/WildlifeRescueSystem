@@ -1,6 +1,8 @@
 
 package model;
 
+import util.CsvUtil;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -75,6 +77,17 @@ public class RescueTeam {
     public void setStatus(TeamStatus status) { this.status = status; }
 
     public int getCurrentWorkload() { return currentWorkload; }
-
+    public String toCSV() {
+        List<String> equipmentNames = new ArrayList<>();
+        for (Equipment e : equipment) {
+            equipmentNames.add(e.getName());
+        }
+        return CsvUtil.join(teamId,
+                CsvUtil.joinList(members),
+                CsvUtil.joinList(animalCategories),
+                CsvUtil.joinList(skills),
+                CsvUtil.joinList(equipmentNames),
+                status, maxIncidents, currentWorkload);
+    }
 
 }

@@ -1,0 +1,5 @@
+teamId,members,animalCategories,skills,equipment,status,maxIncidents,currentWorkload
+T1,Sam;Kamal,Mammal;Bird,mammal handling;bird handling,net;crate,AVAILABLE,3,0
+T2,Nimal;Saman,Reptile,reptile handling,snake hook,AVAILABLE,2,0
+T3,Isuri,Bird,bird handling,net,UNAVAILABLE,2,1
+T4,Dilani;Ruwan,Mammal,mammal handling,crate,AVAILABLE,4,2
