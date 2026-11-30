@@ -1,9 +1,6 @@
 package service;
 
-import exception.FileOperationException;
-import exception.InvalidAnimalTypeException;
-import exception.InvalidCSVDataException;
-import exception.MissingLocationException;
+import exception.*;
 import model.Animal;
 import model.AnimalCondition;
 import model.Equipment;
@@ -91,6 +88,9 @@ public class FileManager {
         } catch (IllegalArgumentException e) {
             log.warning("Bad team row at line " + lineNo + ": invalid number or status");
             throw new InvalidCSVDataException("Line " + lineNo + ": invalid number or status");
+        } catch (InvalidTeamException e) {
+            log.warning("Bad team row at line " + lineNo + ": " + e.getMessage());
+            throw new InvalidCSVDataException("Line " + lineNo + ": " + e.getMessage());
         }
     }
 

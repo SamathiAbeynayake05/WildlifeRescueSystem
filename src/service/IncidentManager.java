@@ -92,6 +92,14 @@ public class IncidentManager {
 
     public synchronized void updateStatus(String incidentId, IncidentStatus newStatus) throws RescueException {
         RescueIncident incident = findIncident(incidentId);
+
+        if (incident.getStatus() == newStatus) {
+            throw new RescueException("Incident " + incidentId + " is already " + newStatus, "E11");
+        }
+        if (newStatus == IncidentStatus.ASSIGNED) {
+            log.warning("Status change refused for " + incidentId + ": use team assignment");
+            throw new RescueException("Use 'Assign rescue team' (option 5) to assign a team", "E11");
+        }
         if (!incident.getStatus().canMoveTo(newStatus)) {
             log.warning("Status change refused for " + incidentId + ": "
                     + incident.getStatus() + " to " + newStatus);
@@ -171,4 +179,22 @@ public class IncidentManager {
 
     public synchronized List<RescueIncident> getIncidents() { return new ArrayList<>(incidents); }
     public synchronized List<RescueTeam> getTeams() { return new ArrayList<>(teams); }
+    public synchronized RescueIncident getIncident(String id) throws RescueException {
+        return findIncident(id);
+    }
+
+    public synchronized String nextIncidentId() {
+        int max = 0;
+        for (RescueIncident i : incidents) {
+            String id = i.getIncidentId();
+            if (id.toUpperCase().startsWith("INC")) {
+                try {
+                    max = Math.max(max, Integer.parseInt(id.substring(3)));
+                } catch (NumberFormatException e) {
+                    // ignore IDs that are not in the INC001 style
+                }
+            }
+        }
+        return String.format("INC%03d", max + 1);
+    }
 }

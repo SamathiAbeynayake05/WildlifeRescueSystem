@@ -1,6 +1,6 @@
-
 package model;
 
+import exception.InvalidTeamException;
 import util.CsvUtil;
 
 import java.util.ArrayList;
@@ -23,28 +23,52 @@ public class RescueTeam {
                       List<String> animalCategories,
                       List<String> skills,
                       List<Equipment> equipment,
-                      int maxIncidents) {
+                      int maxIncidents) throws InvalidTeamException {
+
+        if (teamId == null || teamId.isBlank()) {
+            throw new InvalidTeamException("Team ID is required");
+        }
+        if (members == null || members.isEmpty()) {
+            throw new InvalidTeamException("A team needs at least one member");
+        }
+        if (animalCategories == null || animalCategories.isEmpty()) {
+            throw new InvalidTeamException("A team needs at least one animal category");
+        }
+        if (skills == null || skills.isEmpty()) {
+            throw new InvalidTeamException("A team needs at least one skill");
+        }
+        if (maxIncidents < 1) {
+            throw new InvalidTeamException("Maximum incidents must be at least 1");
+        }
 
         this.teamId = teamId;
         this.members = new ArrayList<>(members);
         this.animalCategories = new ArrayList<>(animalCategories);
         this.skills = new ArrayList<>(skills);
-        this.equipment = new ArrayList<>(equipment);
+        this.equipment = equipment == null ? new ArrayList<>() : new ArrayList<>(equipment);
         this.maxIncidents = maxIncidents;
 
         this.status = TeamStatus.AVAILABLE;
         this.currentWorkload = 0;
     }
 
-    public String getTeamId() {
-        return teamId;
-    }
-    public boolean isAvailable() {
+    public String getTeamId() { return teamId; }
+    public List<String> getMembers() { return members; }
+    public List<String> getAnimalCategories() { return animalCategories; }
+    public List<String> getSkills() { return skills; }
+    public List<Equipment> getEquipment() { return equipment; }
+    public int getMaxIncidents() { return maxIncidents; }
+
+    public synchronized TeamStatus getStatus() { return status; }
+    public synchronized void setStatus(TeamStatus status) { this.status = status; }
+    public synchronized int getCurrentWorkload() { return currentWorkload; }
+
+    public synchronized boolean isAvailable() {
         return status == TeamStatus.AVAILABLE && currentWorkload < maxIncidents;
     }
 
-    public void incrementWorkload() { currentWorkload++; }
-    public void decrementWorkload() { if (currentWorkload > 0) currentWorkload--; }
+    public synchronized void incrementWorkload() { currentWorkload++; }
+    public synchronized void decrementWorkload() { if (currentWorkload > 0) currentWorkload--; }
 
     public boolean canHandle(RescueIncident incident) {
         String type = incident.getAnimal().getAnimalType();
@@ -67,28 +91,7 @@ public class RescueTeam {
         }
         return categoryOk && skillOk && equipmentOk;
     }
-    public List<String> getMembers() { return members; }
-    public List<String> getAnimalCategories() { return animalCategories; }
-    public List<String> getSkills() { return skills; }
-    public List<Equipment> getEquipment() { return equipment; }
-    public int getMaxIncidents() { return maxIncidents; }
 
-    public TeamStatus getStatus() { return status; }
-    public void setStatus(TeamStatus status) { this.status = status; }
-
-    public int getCurrentWorkload() { return currentWorkload; }
-    public String toCSV() {
-        List<String> equipmentNames = new ArrayList<>();
-        for (Equipment e : equipment) {
-            equipmentNames.add(e.getName());
-        }
-        return CsvUtil.join(teamId,
-                CsvUtil.joinList(members),
-                CsvUtil.joinList(animalCategories),
-                CsvUtil.joinList(skills),
-                CsvUtil.joinList(equipmentNames),
-                status, maxIncidents, currentWorkload);
-    }
     public List<String> missingEquipment(List<String> required) {
         List<String> missing = new ArrayList<>();
         for (String req : required) {
@@ -101,4 +104,16 @@ public class RescueTeam {
         return missing;
     }
 
+    public synchronized String toCSV() {
+        List<String> equipmentNames = new ArrayList<>();
+        for (Equipment e : equipment) {
+            equipmentNames.add(e.getName());
+        }
+        return CsvUtil.join(teamId,
+                CsvUtil.joinList(members),
+                CsvUtil.joinList(animalCategories),
+                CsvUtil.joinList(skills),
+                CsvUtil.joinList(equipmentNames),
+                status, maxIncidents, currentWorkload);
+    }
 }
