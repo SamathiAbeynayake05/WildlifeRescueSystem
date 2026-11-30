@@ -2,3 +2,8 @@ incidentId,reporterId,reporterName,reporterContact,reporterType,animalType,speci
 INC001,P1,Sam,0771234567,Public,Mammal,Dog,INJURED,short,"Galle Road, Colombo",2,true,net,85,CRITICAL,REPORTED,
 INC002,P2,Nimali,0712345678,Public,Bird,Crow,TRAPPED,0.5,Kandy lake,1,false,,40,MEDIUM,ASSIGNED,T1
 INC010,P9,Tharindu,0701112233,Public,Bird,Eagle,INJURED,1.8,River bank,1,false,,50,HIGH,RESOLVED,T1
+INC101,P9,Tharindu,0701112233,Public,Mammal,Dog,INJURED,short,Galle Road,1,true,,80,CRITICAL,REPORTED,
+INC102,P9,Tharindu,0701112233,Public,Bird,Crow,TRAPPED,0.5,Kandy lake,1,false,,45,MEDIUM,REPORTED,
+INC103,P9,Tharindu,0701112233,Public,Reptile,Cobra,DISPLACED,true,Garden,1,false,,15,LOW,REPORTED,
+INC104,P9,Tharindu,0701112233,Public,Mammal,Cat,ABANDONED,long,Market,3,false,,30,MEDIUM,REPORTED,
+INC105,P9,Tharindu,0701112233,Public,Bird,Owl,INJURED,1.0,Railway track,1,true,,80,CRITICAL,REPORTED,

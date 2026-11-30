@@ -29,7 +29,7 @@ public class IncidentManager {
         incidents.addAll(fileManager.loadIncidents(teams));
     }
 
-    public void addIncident(RescueIncident incident) throws RescueException {
+    public synchronized void addIncident(RescueIncident incident) throws RescueException {
         for (RescueIncident existing : incidents) {
             if (existing.getIncidentId().equalsIgnoreCase(incident.getIncidentId())) {
                 throw new DuplicateIncidentException("Incident ID already exists: " + incident.getIncidentId());
@@ -40,14 +40,14 @@ public class IncidentManager {
         fileManager.saveIncidents(incidents);
     }
 
-    public PriorityLevel assessPriority(RescueIncident incident) throws InvalidPriorityException {
+    public synchronized PriorityLevel assessPriority(RescueIncident incident) throws InvalidPriorityException {
         int score = priorityCalculator.calculateScore(incident);
         PriorityLevel level = priorityCalculator.classify(score);
         incident.setPriority(score, level);
         return level;
     }
 
-    public List<RescueTeam> findSuitableTeams(RescueIncident incident) throws RescueException {
+    public synchronized List<RescueTeam> findSuitableTeams(RescueIncident incident) throws RescueException {
         List<RescueTeam> suitable = teamMatcher.findSuitableTeams(incident, teams);
         if (suitable.isEmpty() && incident.getStatus() == IncidentStatus.REPORTED) {
             incident.setStatus(IncidentStatus.PENDING_ASSIGNMENT);
@@ -56,7 +56,7 @@ public class IncidentManager {
         return suitable;
     }
 
-    public void assignTeam(String incidentId, String teamId) throws RescueException {
+    public synchronized void assignTeam(String incidentId, String teamId) throws RescueException {
         RescueIncident incident = findIncident(incidentId);
         RescueTeam team = findTeam(teamId);
 
@@ -79,7 +79,7 @@ public class IncidentManager {
         fileManager.saveIncidents(incidents);
     }
 
-    public void updateStatus(String incidentId, IncidentStatus newStatus) throws RescueException {
+    public synchronized void updateStatus(String incidentId, IncidentStatus newStatus) throws RescueException {
         RescueIncident incident = findIncident(incidentId);
         if (!incident.getStatus().canMoveTo(newStatus)) {
             throw new RescueException("Cannot change status from " + incident.getStatus()
@@ -93,7 +93,7 @@ public class IncidentManager {
         fileManager.saveIncidents(incidents);
     }
 
-    public void registerTeam(RescueTeam team) throws RescueException {
+    public synchronized void registerTeam(RescueTeam team) throws RescueException {
         for (RescueTeam existing : teams) {
             if (existing.getTeamId().equalsIgnoreCase(team.getTeamId())) {
                 throw new InvalidTeamException("Team ID already exists: " + team.getTeamId());
@@ -103,7 +103,7 @@ public class IncidentManager {
         fileManager.saveTeams(teams);
     }
 
-    public String generateReport() throws RescueException {
+    public synchronized String generateReport() throws RescueException {
         List<RescueIncident> completed = new ArrayList<>();
         List<RescueIncident> pending = new ArrayList<>();
         for (RescueIncident incident : incidents) {
@@ -131,7 +131,7 @@ public class IncidentManager {
         return text;
     }
 
-    private String describe(RescueIncident i) {
+    private   String describe(RescueIncident i) {
         String team = i.getAssignedTeam() == null ? "no team" : i.getAssignedTeam().getTeamId();
         return i.getIncidentId() + " | " + i.getAnimal().getSpecies() + " | " + i.getLocation()
                 + " | " + i.getPriority() + " (" + i.getPriorityScore() + ") | "
@@ -152,6 +152,6 @@ public class IncidentManager {
         throw new InvalidTeamException("Team not found: " + id);
     }
 
-    public List<RescueIncident> getIncidents() { return new ArrayList<>(incidents); }
-    public List<RescueTeam> getTeams() { return new ArrayList<>(teams); }
+    public synchronized List<RescueIncident> getIncidents() { return new ArrayList<>(incidents); }
+    public synchronized List<RescueTeam> getTeams() { return new ArrayList<>(teams); }
 }
