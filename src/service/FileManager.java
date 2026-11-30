@@ -165,4 +165,13 @@ public class FileManager {
             throw new FileOperationException("Could not write " + incidentsFile);
         }
     }
+    public void writeReport(String text) throws FileOperationException {
+        try {
+            Path folder = Paths.get("reports");
+            Files.createDirectories(folder);
+            Files.writeString(folder.resolve("rescue_report.txt"), text);
+        } catch (IOException e) {
+            throw new FileOperationException("Could not write the rescue report");
+        }
+    }
 }

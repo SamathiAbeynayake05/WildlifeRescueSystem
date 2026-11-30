@@ -89,5 +89,16 @@ public class RescueTeam {
                 CsvUtil.joinList(equipmentNames),
                 status, maxIncidents, currentWorkload);
     }
+    public List<String> missingEquipment(List<String> required) {
+        List<String> missing = new ArrayList<>();
+        for (String req : required) {
+            boolean found = false;
+            for (Equipment e : equipment) {
+                if (e.matches(req)) found = true;
+            }
+            if (!found) missing.add(req);
+        }
+        return missing;
+    }
 
 }
