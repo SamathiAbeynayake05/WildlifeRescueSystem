@@ -10,12 +10,16 @@ import model.IncidentStatus;
 import model.PriorityLevel;
 import model.RescueIncident;
 import model.RescueTeam;
+import util.AppLogger;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.logging.Logger;
 
 public class IncidentManager {
+
+    private static final Logger log = AppLogger.get();
 
     private final List<RescueIncident> incidents = new ArrayList<>();
     private final List<RescueTeam> teams = new ArrayList<>();
@@ -32,12 +36,14 @@ public class IncidentManager {
     public synchronized void addIncident(RescueIncident incident) throws RescueException {
         for (RescueIncident existing : incidents) {
             if (existing.getIncidentId().equalsIgnoreCase(incident.getIncidentId())) {
+                log.warning("Duplicate incident rejected: " + incident.getIncidentId());
                 throw new DuplicateIncidentException("Incident ID already exists: " + incident.getIncidentId());
             }
         }
         assessPriority(incident);
         incidents.add(incident);
         fileManager.saveIncidents(incidents);
+        log.info("Incident added: " + incident.getIncidentId() + " priority " + incident.getPriority());
     }
 
     public synchronized PriorityLevel assessPriority(RescueIncident incident) throws InvalidPriorityException {
@@ -52,6 +58,7 @@ public class IncidentManager {
         if (suitable.isEmpty() && incident.getStatus() == IncidentStatus.REPORTED) {
             incident.setStatus(IncidentStatus.PENDING_ASSIGNMENT);
             fileManager.saveIncidents(incidents);
+            log.info("No suitable team for " + incident.getIncidentId() + ", marked PENDING_ASSIGNMENT");
         }
         return suitable;
     }
@@ -61,14 +68,17 @@ public class IncidentManager {
         RescueTeam team = findTeam(teamId);
 
         if (!incident.getStatus().canMoveTo(IncidentStatus.ASSIGNED)) {
+            log.warning("Assignment refused: " + incidentId + " is " + incident.getStatus());
             throw new RescueException("Incident " + incidentId + " is " + incident.getStatus()
                     + " and cannot be assigned", "E11");
         }
         if (!team.isAvailable()) {
+            log.warning("Assignment refused: team " + teamId + " is not available");
             throw new TeamUnavailableException("Team " + teamId + " is not available");
         }
         List<String> missing = team.missingEquipment(incident.getSpecialRequirements());
         if (!missing.isEmpty()) {
+            log.warning("Assignment refused: team " + teamId + " is missing " + String.join(", ", missing));
             throw new MissingEquipmentException("Team " + teamId + " is missing: " + String.join(", ", missing));
         }
 
@@ -77,11 +87,14 @@ public class IncidentManager {
         incident.setStatus(IncidentStatus.ASSIGNED);
         fileManager.saveTeams(teams);
         fileManager.saveIncidents(incidents);
+        log.info("Incident " + incidentId + " assigned to team " + teamId);
     }
 
     public synchronized void updateStatus(String incidentId, IncidentStatus newStatus) throws RescueException {
         RescueIncident incident = findIncident(incidentId);
         if (!incident.getStatus().canMoveTo(newStatus)) {
+            log.warning("Status change refused for " + incidentId + ": "
+                    + incident.getStatus() + " to " + newStatus);
             throw new RescueException("Cannot change status from " + incident.getStatus()
                     + " to " + newStatus, "E11");
         }
@@ -91,16 +104,19 @@ public class IncidentManager {
         }
         fileManager.saveTeams(teams);
         fileManager.saveIncidents(incidents);
+        log.info("Incident " + incidentId + " status changed to " + newStatus);
     }
 
     public synchronized void registerTeam(RescueTeam team) throws RescueException {
         for (RescueTeam existing : teams) {
             if (existing.getTeamId().equalsIgnoreCase(team.getTeamId())) {
+                log.warning("Duplicate team rejected: " + team.getTeamId());
                 throw new InvalidTeamException("Team ID already exists: " + team.getTeamId());
             }
         }
         teams.add(team);
         fileManager.saveTeams(teams);
+        log.info("Team registered: " + team.getTeamId());
     }
 
     public synchronized String generateReport() throws RescueException {
@@ -128,10 +144,11 @@ public class IncidentManager {
         }
         String text = sb.toString();
         fileManager.writeReport(text);
+        log.info("Rescue report generated");
         return text;
     }
 
-    private   String describe(RescueIncident i) {
+    private String describe(RescueIncident i) {
         String team = i.getAssignedTeam() == null ? "no team" : i.getAssignedTeam().getTeamId();
         return i.getIncidentId() + " | " + i.getAnimal().getSpecies() + " | " + i.getLocation()
                 + " | " + i.getPriority() + " (" + i.getPriorityScore() + ") | "

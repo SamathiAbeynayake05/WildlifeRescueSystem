@@ -3,6 +3,7 @@ package tasks;
 import exception.InvalidPriorityException;
 import model.RescueIncident;
 import service.PriorityCalculator;
+import util.AppLogger;
 
 public class PriorityTask implements Runnable {
 
@@ -20,8 +21,11 @@ public class PriorityTask implements Runnable {
         try {
             int score = calculator.calculateScore(incident);
             incident.setPriority(score, calculator.classify(score));
+            AppLogger.get().info("Priority calculated for " + incident.getIncidentId()
+                    + ": " + incident.getPriority());
             System.out.println(thread + ": " + incident.getIncidentId() + " -> " + incident.getPriority());
         } catch (InvalidPriorityException e) {
+            AppLogger.get().warning("Priority failed for " + incident.getIncidentId() + ": " + e.getMessage());
             System.out.println(thread + ": " + incident.getIncidentId() + " failed: " + e.getMessage());
         }
     }

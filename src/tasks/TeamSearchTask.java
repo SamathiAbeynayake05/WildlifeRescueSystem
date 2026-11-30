@@ -3,6 +3,7 @@ package tasks;
 import model.RescueIncident;
 import model.RescueTeam;
 import service.TeamMatcher;
+import util.AppLogger;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,6 +24,8 @@ public class TeamSearchTask implements Runnable {
     @Override
     public void run() {
         result = matcher.findSuitableTeams(incident, teams);
+        AppLogger.get().info("Team search for " + incident.getIncidentId()
+                + ": " + result.size() + " match(es)");
         System.out.println(Thread.currentThread().getName() + ": " + incident.getIncidentId()
                 + " -> " + result.size() + " suitable team(s)");
     }

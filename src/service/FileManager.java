@@ -13,6 +13,7 @@ import model.Reporter;
 import model.RescueIncident;
 import model.RescueTeam;
 import model.TeamStatus;
+import util.AppLogger;
 import util.CsvUtil;
 
 import java.io.BufferedReader;
@@ -23,8 +24,11 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Logger;
 
 public class FileManager {
+
+    private static final Logger log = AppLogger.get();
 
     private final String teamsFile;
     private final String incidentsFile;
@@ -34,9 +38,12 @@ public class FileManager {
         this.incidentsFile = incidentsFile;
     }
 
+    //  teams
+
     public List<RescueTeam> loadTeams() throws FileOperationException, InvalidCSVDataException {
         Path path = Paths.get(teamsFile);
         if (!Files.exists(path)) {
+            log.severe("File not found: " + teamsFile);
             throw new FileOperationException("File not found: " + teamsFile);
         }
 
@@ -51,14 +58,17 @@ public class FileManager {
                 teams.add(parseTeam(line, lineNo));
             }
         } catch (IOException e) {
+            log.severe("Could not read " + teamsFile);
             throw new FileOperationException("Could not read " + teamsFile);
         }
+        log.info("Loaded " + teams.size() + " team(s) from " + teamsFile);
         return teams;
     }
 
     private RescueTeam parseTeam(String line, int lineNo) throws InvalidCSVDataException {
         List<String> p = CsvUtil.split(line);
         if (p.size() != 8) {
+            log.warning("Bad team row at line " + lineNo + ": expected 8 columns but found " + p.size());
             throw new InvalidCSVDataException("Line " + lineNo + ": expected 8 columns but found " + p.size());
         }
         try {
@@ -79,6 +89,7 @@ public class FileManager {
             }
             return team;
         } catch (IllegalArgumentException e) {
+            log.warning("Bad team row at line " + lineNo + ": invalid number or status");
             throw new InvalidCSVDataException("Line " + lineNo + ": invalid number or status");
         }
     }
@@ -92,19 +103,24 @@ public class FileManager {
                 writer.newLine();
             }
         } catch (IOException e) {
+            log.severe("Could not write " + teamsFile);
             throw new FileOperationException("Could not write " + teamsFile);
         }
     }
+
+    //  incidents
+
     public List<RescueIncident> loadIncidents(List<RescueTeam> teams)
             throws FileOperationException, InvalidCSVDataException {
         Path path = Paths.get(incidentsFile);
         if (!Files.exists(path)) {
+            log.severe("File not found: " + incidentsFile);
             throw new FileOperationException("File not found: " + incidentsFile);
         }
 
         List<RescueIncident> incidents = new ArrayList<>();
         try (BufferedReader reader = Files.newBufferedReader(path)) {
-            reader.readLine();                           // header
+            reader.readLine();                       // header
             String line;
             int lineNo = 1;
             while ((line = reader.readLine()) != null) {
@@ -113,8 +129,10 @@ public class FileManager {
                 incidents.add(parseIncident(line, lineNo, teams));
             }
         } catch (IOException e) {
+            log.severe("Could not read " + incidentsFile);
             throw new FileOperationException("Could not read " + incidentsFile);
         }
+        log.info("Loaded " + incidents.size() + " incident(s) from " + incidentsFile);
         return incidents;
     }
 
@@ -122,6 +140,7 @@ public class FileManager {
             throws InvalidCSVDataException {
         List<String> p = CsvUtil.split(line);
         if (p.size() != 17) {
+            log.warning("Bad incident row at line " + lineNo + ": expected 17 columns but found " + p.size());
             throw new InvalidCSVDataException("Line " + lineNo + ": expected 17 columns but found " + p.size());
         }
         try {
@@ -147,6 +166,7 @@ public class FileManager {
             }
             return incident;
         } catch (IllegalArgumentException | InvalidAnimalTypeException | MissingLocationException e) {
+            log.warning("Bad incident row at line " + lineNo + ": " + e.getMessage());
             throw new InvalidCSVDataException("Line " + lineNo + ": " + e.getMessage());
         }
     }
@@ -162,15 +182,20 @@ public class FileManager {
                 writer.newLine();
             }
         } catch (IOException e) {
+            log.severe("Could not write " + incidentsFile);
             throw new FileOperationException("Could not write " + incidentsFile);
         }
     }
+
+    //  report
+
     public void writeReport(String text) throws FileOperationException {
         try {
             Path folder = Paths.get("reports");
             Files.createDirectories(folder);
             Files.writeString(folder.resolve("rescue_report.txt"), text);
         } catch (IOException e) {
+            log.severe("Could not write the rescue report");
             throw new FileOperationException("Could not write the rescue report");
         }
     }
