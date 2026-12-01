@@ -1,25 +1,24 @@
 package model;
-
 public abstract class Person {
     private final String personId;
-    private String name;
-    private String contactNumber;
+    private final String name;
+    private final String contactNumber;
 
-    protected Person(String personId, String name, String contactNumber) {
+    public Person(String personId, String name, String contactNumber) {
         this.personId = personId;
         this.name = name;
         this.contactNumber = contactNumber;
     }
 
-    public String getPersonId() {
-        return personId;
-    }
+    public String getPersonId() { return personId; }
+    public String getName() { return name; }
+    public String getContactNumber() { return contactNumber; }
 
-    public String getName() {
-        return name;
-    }
+    // every kind of person describes their own role
+    public abstract String getRole();
 
-    public String getContactNumber() {
-        return contactNumber;
+    @Override
+    public String toString() {
+        return name + " (" + getRole() + ")";
     }
 }

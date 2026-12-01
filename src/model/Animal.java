@@ -1,46 +1,30 @@
 package model;
 
 import exception.InvalidAnimalTypeException;
-
 import java.util.List;
 
-public abstract class Animal {
+public class Animal {
+    private final AnimalType type;
     private final String species;
     private final AnimalCondition condition;
+    private final String detail;   // optional note, e.g. "venomous", "wingspan 1.2m"
 
-    protected Animal(String species, AnimalCondition condition) {
+    public Animal(AnimalType type, String species, AnimalCondition condition, String detail) {
+        this.type = type;
         this.species = species;
         this.condition = condition;
+        this.detail = detail == null ? "" : detail.trim();
     }
 
+    public static Animal create(String typeText, String species, AnimalCondition condition, String detail)
+            throws InvalidAnimalTypeException {
+        return new Animal(AnimalType.fromText(typeText), species, condition, detail);
+    }
+
+    public AnimalType getType() { return type; }
+    public String getAnimalType() { return type.getLabel(); }
     public String getSpecies() { return species; }
     public AnimalCondition getCondition() { return condition; }
-
-    public abstract String getAnimalType();
-    public abstract String getDetail();
-    public abstract List<String> getRequiredSkills();
-    public static Animal create(String type, String species, AnimalCondition condition, String detail)
-            throws InvalidAnimalTypeException {
-        if (type == null) {
-            throw new InvalidAnimalTypeException("Animal type is missing");
-        }
-        switch (type.trim().toLowerCase()) {
-            case "bird":
-                return new Bird(species, condition, parseDouble(detail));
-            case "reptile":
-                return new Reptile(species, condition, Boolean.parseBoolean(detail));
-            case "mammal":
-                return new Mammal(species, condition, detail);
-            default:
-                throw new InvalidAnimalTypeException("Invalid animal type '" + type + "' (use bird, reptile or mammal)");
-        }
-    }
-
-    private static double parseDouble(String text) {
-        try {
-            return Double.parseDouble(text);
-        } catch (NumberFormatException e) {
-            return 0;
-        }
-    }
+    public String getDetail() { return detail; }
+    public List<String> getRequiredSkills() { return List.of(type.getRequiredSkill()); }
 }

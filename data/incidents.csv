@@ -7,4 +7,3 @@ INC102,P9,Tharindu,0701112233,Public,Bird,Crow,TRAPPED,0.5,Kandy lake,1,false,,4
 INC103,P9,Tharindu,0701112233,Public,Reptile,Cobra,DISPLACED,true,Garden,1,false,,15,LOW,REPORTED,
 INC104,P9,Tharindu,0701112233,Public,Mammal,Cat,ABANDONED,long,Market,3,false,,30,MEDIUM,REPORTED,
 INC105,P9,Tharindu,0701112233,Public,Bird,Owl,INJURED,1.0,Railway track,1,true,,80,CRITICAL,REPORTED,
-INC106,R005,Sam,0770717138,public,Bird,crow,INJURED,7.0,2e street,4,true,,80,CRITICAL,ASSIGNED,T1

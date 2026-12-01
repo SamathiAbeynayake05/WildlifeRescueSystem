@@ -87,17 +87,7 @@ public class Main {
         String species = askPattern("Species: ", WORD_REGEX, "Invalid species. Use letters only.");
         AnimalCondition condition = askCondition();
 
-        String detail;
-        switch (type) {
-            case "bird":
-                detail = String.valueOf(askPositiveDouble("Wingspan in metres: "));
-                break;
-            case "reptile":
-                detail = askYesNo("Venomous? (y/n): ") ? "true" : "false";
-                break;
-            default:
-                detail = askPattern("Fur type: ", WORD_REGEX, "Invalid fur type. Use letters only.");
-        }
+        String detail = askNote("Extra notes, e.g. venomous, wingspan (optional): ");
         Animal animal = Animal.create(type, species, condition, detail);
 
         String location = askPattern("Location: ", LOCATION_REGEX,
@@ -337,7 +327,13 @@ public class Main {
             System.out.println("Invalid animal type. Choose bird, reptile or mammal.");
         }
     }
-
+    private static String askNote(String prompt) {
+        while (true) {
+            String value = ask(prompt);
+            if (value.matches("[A-Za-z0-9 ,.'-]{0,60}")) return value;
+            System.out.println("Invalid note. Use letters, numbers, spaces and , . ' - only (max 60 characters).");
+        }
+    }
     private static AnimalCondition askCondition() {
         while (true) {
             String text = askRequired("Condition (INJURED/TRAPPED/ABANDONED/DISPLACED): ").toUpperCase();
