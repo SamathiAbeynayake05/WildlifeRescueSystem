@@ -21,6 +21,21 @@ public class Main {
 
     private static final Scanner in = new Scanner(System.in);
     private static IncidentManager manager;
+    private enum Role {
+        REPORTER("Reporter"),
+        COORDINATOR("Rescue Coordinator"),
+        RESCUE_TEAM("Rescue Team");
+
+        private final String label;
+        Role(String label) { this.label = label; }
+        String getLabel() { return label; }
+    }
+
+    private static Role role;
+
+    private static final String[] OPTIONS = {"", "Report incident", "Assess incident priority",
+            "View incident", "Register rescue team", "Assign rescue team",
+            "Search available teams", "Update incident status", "Generate rescue report"};
 
     public static void main(String[] args) {
         try {
@@ -32,10 +47,16 @@ public class Main {
         }
 
         System.out.println("=== Urban Wildlife Rescue Coordination System ===");
+        role = chooseRole();
+
         boolean running = true;
         while (running) {
             printMenu();
             String choice = ask("Choose an option: ");
+            if (choice.matches("[1-8]") && !isAllowed(choice)) {
+                System.out.println("That option is not available for your role.");
+                continue;
+            }
             try {
                 switch (choice) {
                     case "1": reportIncident(); break;
@@ -46,6 +67,7 @@ public class Main {
                     case "6": searchTeams(); break;
                     case "7": updateStatus(); break;
                     case "8": generateReport(); break;
+                    case "9": role = chooseRole(); break;
                     case "0": running = false; break;
                     default: System.out.println("Please choose a number from the menu.");
                 }
@@ -59,21 +81,43 @@ public class Main {
 
     private static void printMenu() {
         System.out.println();
-        System.out.println("1. Report incident");
-        System.out.println("2. Assess incident priority");
-        System.out.println("3. View incident");
-        System.out.println("4. Register rescue team");
-        System.out.println("5. Assign rescue team");
-        System.out.println("6. Search available teams");
-        System.out.println("7. Update incident status");
-        System.out.println("8. Generate rescue report");
+        System.out.println("--- " + role.getLabel() + " menu ---");
+        for (int i = 1; i <= 8; i++) {
+            if (isAllowed(String.valueOf(i))) {
+                System.out.println(i + ". " + OPTIONS[i]);
+            }
+        }
+        System.out.println("9. Switch user");
         System.out.println("0. Exit");
     }
 
-    // ---------- the 8 use cases ----------
+    private static boolean isAllowed(String choice) {
+        switch (role) {
+            case REPORTER:    return choice.equals("1") || choice.equals("3");
+            case RESCUE_TEAM: return choice.equals("3") || choice.equals("7");
+            default:          return true;
+        }
+    }
 
-    private static void reportIncident() throws RescueException {
-        System.out.println("--- Report incident ---");
+    private static Role chooseRole() {
+        System.out.println();
+        System.out.println("Who are you?");
+        System.out.println("1. Reporter (public or organisation staff)");
+        System.out.println("2. Rescue Coordinator");
+        System.out.println("3. Rescue Team member");
+        while (true) {
+            String c = ask("Choose your role: ");
+            switch (c) {
+                case "1": return Role.REPORTER;
+                case "2": return Role.COORDINATOR;
+                case "3": return Role.RESCUE_TEAM;
+                default: System.out.println("Please choose 1, 2 or 3.");
+            }
+        }
+    }
+
+
+    private static Reporter askReporter() {
         String reporterId = askPattern("Reporter ID (e.g. R001): ", ID_REGEX,
                 "Invalid ID. Use 1-3 letters followed by numbers, e.g. R001.");
         String reporterName = askPattern("Reporter name: ", NAME_REGEX,
@@ -81,7 +125,13 @@ public class Main {
         String contact = askPhone("Contact number: ");
         String reporterType = askPattern("Reporter type (e.g. Public, Police): ", WORD_REGEX,
                 "Invalid reporter type. Use letters only.");
-        Reporter reporter = new Reporter(reporterId.toUpperCase(), reporterName, contact, reporterType);
+        return new Reporter(reporterId.toUpperCase(), reporterName, contact, reporterType);
+    }
+    //  the 8 use cases
+
+    private static void reportIncident() throws RescueException {
+        System.out.println("--- Report incident ---");
+        Reporter reporter = askReporter();
 
         String type = askAnimalType();
         String species = askPattern("Species: ", WORD_REGEX, "Invalid species. Use letters only.");
@@ -123,8 +173,15 @@ public class Main {
     }
 
     private static void viewIncident() throws RescueException {
-        String id = ask("Incident ID (press Enter to list all): ");
+        String id = ask("Incident ID" + (role == Role.COORDINATOR
+                ? " (press Enter to list all): " : ": "));
+
         if (id.isEmpty()) {
+            if (role != Role.COORDINATOR) {
+                System.out.println("Please enter an incident ID.");
+                return;
+            }
+
             List<RescueIncident> all = manager.getIncidents();
             if (all.isEmpty()) {
                 System.out.println("No incidents recorded.");
@@ -135,10 +192,12 @@ public class Main {
             }
             return;
         }
+
         if (!id.matches(INCIDENT_ID_REGEX)) {
             System.out.println("Invalid incident ID. Use the format INC001.");
             return;
         }
+
         RescueIncident i = manager.getIncident(id.toUpperCase());
         System.out.println("Incident:  " + i.getIncidentId());
         System.out.println("Reporter:  " + i.getReporter().getName() + " (" + i.getReporter().getContactNumber() + ")");
@@ -206,6 +265,18 @@ public class Main {
 
     private static void updateStatus() throws RescueException {
         String id = askIncidentId();
+
+        if (role == Role.RESCUE_TEAM) {
+            String teamId = askTeamId();
+            RescueIncident target = manager.getIncident(id);
+
+            if (target.getAssignedTeam() == null
+                    || !target.getAssignedTeam().getTeamId().equalsIgnoreCase(teamId)) {
+                System.out.println("Incident " + id + " is not assigned to team " + teamId + ".");
+                return;
+            }
+        }
+
         while (true) {
             String text = askRequired("New status (REPORTED/PENDING_ASSIGNMENT/ASSIGNED/IN_PROGRESS/RESOLVED): ");
             try {

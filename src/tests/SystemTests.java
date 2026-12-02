@@ -48,18 +48,13 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Plain Java test suite (no external libraries).
- * Run the main method. Every check prints PASS or FAIL and a summary is printed at the end.
- */
+
 public class SystemTests {
 
     private static int passed = 0;
     private static int failed = 0;
 
-    // ======================================================================
     // test framework
-    // ======================================================================
 
     private interface Action {
         void run() throws Exception;
@@ -93,9 +88,7 @@ public class SystemTests {
         }
     }
 
-    // ======================================================================
     // helpers that build test data
-    // ======================================================================
 
     private static Animal animal(String type, String species, AnimalCondition c, String detail) {
         try {
@@ -186,9 +179,8 @@ public class SystemTests {
         return calc.calculateScore(inc("INC000", mammal(c), location, count, danger));
     }
 
-    // ======================================================================
+
     // main
-    // ======================================================================
 
     public static void main(String[] args) throws Exception {
         enumTests();
@@ -221,9 +213,8 @@ public class SystemTests {
         }
     }
 
-    // ======================================================================
     // 1. enums
-    // ======================================================================
+
 
     private static void enumTests() {
         section("Enums");
@@ -256,9 +247,8 @@ public class SystemTests {
         check("three team statuses exist", TeamStatus.values().length == 3);
     }
 
-    // ======================================================================
     // 2. animals (inheritance + polymorphism + factory)
-    // ======================================================================
+
 
     private static void animalTests() {
         section("Animal and AnimalType (enum)");
@@ -310,9 +300,9 @@ public class SystemTests {
         }
     }
 
-    // ======================================================================
+
     // 2b. inheritance, abstraction and polymorphism (Person)
-    // ======================================================================
+
 
     private static void personTests() {
         section("Person: inheritance, abstraction, polymorphism");
@@ -427,9 +417,8 @@ public class SystemTests {
                 csv.toCSV().equals("T1,Member,Mammal;Bird,mammal handling;bird handling,net;crate,AVAILABLE,2,0"));
     }
 
-    // ======================================================================
+
     // 5. incident model
-    // ======================================================================
 
     private static void incidentModelTests() throws Exception {
         section("RescueIncident");
@@ -604,9 +593,9 @@ public class SystemTests {
         check("joinList of nothing is empty", CsvUtil.joinList(List.of()).isEmpty());
     }
 
-    // ======================================================================
+
     // 9. file handling and file integrity
-    // ======================================================================
+
 
     private static void fileManagerTests() throws Exception {
         section("FileManager and file integrity");
