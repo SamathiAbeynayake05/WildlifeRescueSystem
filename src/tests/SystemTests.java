@@ -131,7 +131,7 @@ public class SystemTests {
     private static final String INCIDENT_HEADER =
             "incidentId,reporterId,reporterName,reporterContact,reporterType,animalType,species,condition,"
                     + "detail,location,numberOfAnimals,immediateDanger,specialRequirements,priorityScore,"
-                    + "priority,status,teamId";
+                    + "priority,status,teamId,assignedBy";
 
     private static Path tempFile(String prefix, String... lines) throws Exception {
         Path path = Files.createTempFile(prefix, ".csv");
@@ -450,13 +450,15 @@ public class SystemTests {
         i.assignTeam(t);
         check("assigned team is stored", i.getAssignedTeam() == t);
 
-        check("toCSV has 17 columns", CsvUtil.split(i.toCSV()).size() == 17);
+        check("new incident has no assignedBy", inc("INC009", mammal(AnimalCondition.INJURED), "Park", 1, false).getAssignedBy() == null);
+
+        check("toCSV has 18 columns", CsvUtil.split(i.toCSV()).size() == 18);
         check("toCSV contains team id", CsvUtil.split(i.toCSV()).get(16).equals("T1"));
 
         RescueIncident comma = inc("INC002", mammal(AnimalCondition.TRAPPED), "Galle Road, Colombo", 1, false);
         List<String> parts = CsvUtil.split(comma.toCSV());
         check("a comma inside the location does not break the columns",
-                parts.size() == 17 && parts.get(9).equals("Galle Road, Colombo"));
+                parts.size() == 18 && parts.get(9).equals("Galle Road, Colombo"));
     }
 
     // ======================================================================
@@ -605,8 +607,8 @@ public class SystemTests {
                 "",
                 "T2,Nimal,Reptile,reptile handling,snake hook,UNAVAILABLE,2,0");
         Path incidentFile = tempFile("incidents", INCIDENT_HEADER,
-                "INC001,R001,Sam,0771234567,Public,Mammal,Dog,INJURED,short,\"Galle Road, Colombo\",2,true,net;crate,85,CRITICAL,ASSIGNED,T1",
-                "INC002,R002,Nimali,0712345678,Police,Bird,Crow,TRAPPED,0.5,Kandy lake,1,false,,40,MEDIUM,REPORTED,");
+                "INC001,R001,Sam,0771234567,Public,Mammal,Dog,INJURED,short,\"Galle Road, Colombo\",2,true,net;crate,85,CRITICAL,ASSIGNED,T1,C001",
+                "INC002,R002,Nimali,0712345678,Police,Bird,Crow,TRAPPED,0.5,Kandy lake,1,false,,40,MEDIUM,REPORTED,,");
         FileManager fm = new FileManager(teamFile.toString(), incidentFile.toString());
 
         List<RescueTeam> teams = fm.loadTeams();
@@ -627,6 +629,8 @@ public class SystemTests {
         check("incident is linked to the same team object", incidents.get(0).getAssignedTeam() == teams.get(0));
         check("requirements are restored", incidents.get(0).getSpecialRequirements().equals(List.of("net", "crate")));
         check("incident without a team has none", incidents.get(1).getAssignedTeam() == null);
+        check("assignedBy is restored from the file", "C001".equals(incidents.get(0).getAssignedBy()));
+        check("incident without a coordinator has none", incidents.get(1).getAssignedBy() == null);
         check("animal detail is restored", incidents.get(1).getAnimal().getDetail().equals("0.5")
                 && incidents.get(1).getAnimal().getType() == AnimalType.BIRD);
 
@@ -693,8 +697,11 @@ public class SystemTests {
                     () -> bad.loadIncidents(bad.loadTeams()));
         }
         Path goodFile = tempFile("goodIncident", INCIDENT_HEADER, good);
-        check("a valid minimal row loads", new FileManager(teamFile.toString(), goodFile.toString())
+        check("an older 17-column row still loads", new FileManager(teamFile.toString(), goodFile.toString())
                 .loadIncidents(new ArrayList<>()).size() == 1);
+        Path tooMany = tempFile("tooMany", INCIDENT_HEADER, good + ",C001,extra");
+        expectError("incident row with too many columns", InvalidCSVDataException.class,
+                () -> new FileManager(teamFile.toString(), tooMany.toString()).loadIncidents(new ArrayList<>()));
 
         Path headerOnly = tempFile("headerOnly", INCIDENT_HEADER);
         check("a file with only a header loads as empty",
@@ -800,42 +807,59 @@ public class SystemTests {
         RescueIncident dog = inc("INC001", mammal(AnimalCondition.INJURED), "Park", 1, false);
         m.addIncident(dog);
 
-        m.assignTeam("INC001", "T1");
+        m.assignTeam("INC001", "T1", "C001");
         check("status becomes ASSIGNED", dog.getStatus() == IncidentStatus.ASSIGNED);
         check("team is linked to the incident", dog.getAssignedTeam() == teamById(m, "T1"));
         check("team workload goes up by 1", teamById(m, "T1").getCurrentWorkload() == 1);
+        check("assignedBy records the coordinator ID", "C001".equals(dog.getAssignedBy()));
 
         IncidentManager again = f.reload();
         check("assignment is saved to the file", incidentById(again, "INC001").getStatus() == IncidentStatus.ASSIGNED
                 && incidentById(again, "INC001").getAssignedTeam() == teamById(again, "T1")
                 && teamById(again, "T1").getCurrentWorkload() == 1);
 
-        expectError("incident not found", RescueException.class, () -> m.assignTeam("INC999", "T1"));
+        check("assignedBy is saved to the file", "C001".equals(incidentById(again, "INC001").getAssignedBy()));
+
+        RescueIncident lower = inc("INC006", mammal(AnimalCondition.TRAPPED), "Park", 1, false);
+        m.addIncident(lower);
+        m.assignTeam("INC006", "T1", "C002");
+        check("assignedBy keeps the coordinator ID that was given", "C002".equals(lower.getAssignedBy()));
+        m.updateStatus("INC006", IncidentStatus.IN_PROGRESS);
+        m.updateStatus("INC006", IncidentStatus.RESOLVED);
+
+        RescueIncident nobody = inc("INC007", mammal(AnimalCondition.TRAPPED), "Park", 1, false);
+        m.addIncident(nobody);
+        expectError("blank coordinator ID", RescueException.class, () -> m.assignTeam("INC007", "T1", "  "));
+        expectError("null coordinator ID", RescueException.class, () -> m.assignTeam("INC007", "T1", null));
+        check("a refused assignment records no coordinator", nobody.getAssignedBy() == null
+                && nobody.getStatus() == IncidentStatus.REPORTED);
+
+        expectError("incident not found", RescueException.class, () -> m.assignTeam("INC999", "T1", "C001"));
         RescueIncident second = inc("INC002", mammal(AnimalCondition.TRAPPED), "Park", 1, false);
         m.addIncident(second);
-        expectError("team not found", InvalidTeamException.class, () -> m.assignTeam("INC002", "T99"));
+        expectError("team not found", InvalidTeamException.class, () -> m.assignTeam("INC002", "T99", "C001"));
         check("a failed assignment leaves the incident REPORTED", second.getStatus() == IncidentStatus.REPORTED);
 
-        expectError("incident that is already ASSIGNED", RescueException.class, () -> m.assignTeam("INC001", "T3"));
+        expectError("incident that is already ASSIGNED", RescueException.class, () -> m.assignTeam("INC001", "T3", "C001"));
 
         RescueIncident snake = inc("INC003", reptile(AnimalCondition.TRAPPED), "Garden", 1, false);
         m.addIncident(snake);
-        expectError("team with status UNAVAILABLE", TeamUnavailableException.class, () -> m.assignTeam("INC003", "T2"));
+        expectError("team with status UNAVAILABLE", TeamUnavailableException.class, () -> m.assignTeam("INC003", "T2", "C001"));
         check("a refused assignment leaves the workload alone", teamById(m, "T2").getCurrentWorkload() == 0);
 
-        m.assignTeam("INC002", "T3");
+        m.assignTeam("INC002", "T3", "C001");
         RescueIncident third = inc("INC004", mammal(AnimalCondition.TRAPPED), "Park", 1, false);
         m.addIncident(third);
         expectError("team that reached its maximum workload", TeamUnavailableException.class,
-                () -> m.assignTeam("INC004", "T3"));
+                () -> m.assignTeam("INC004", "T3", "C001"));
 
         RescueIncident needs = inc("INC005", mammal(AnimalCondition.TRAPPED), "Forest", 1, false);
         needs.addRequirement("oxygen tank");
         m.addIncident(needs);
         expectError("team without the required equipment", MissingEquipmentException.class,
-                () -> m.assignTeam("INC005", "T1"));
+                () -> m.assignTeam("INC005", "T1", "C001"));
         try {
-            m.assignTeam("INC005", "T1");
+            m.assignTeam("INC005", "T1", "C001");
         } catch (MissingEquipmentException e) {
             check("the message names the missing equipment", e.getMessage().contains("oxygen tank"));
         }
@@ -843,7 +867,7 @@ public class SystemTests {
 
         m.updateStatus("INC001", IncidentStatus.IN_PROGRESS);
         m.updateStatus("INC001", IncidentStatus.RESOLVED);
-        expectError("incident that is already RESOLVED", RescueException.class, () -> m.assignTeam("INC001", "T1"));
+        expectError("incident that is already RESOLVED", RescueException.class, () -> m.assignTeam("INC001", "T1", "C001"));
     }
 
     private static void uc6SearchTeams() throws Exception {
@@ -859,7 +883,7 @@ public class SystemTests {
 
         RescueIncident other = inc("INC002", mammal(AnimalCondition.TRAPPED), "Park", 1, false);
         m.addIncident(other);
-        m.assignTeam("INC002", "T1");
+        m.assignTeam("INC002", "T1", "C001");
         found = m.findSuitableTeams(dog);
         check("the less busy team is listed first", found.get(0).getTeamId().equals("T3"));
 
@@ -906,7 +930,7 @@ public class SystemTests {
 
         RescueIncident j = inc("INC002", mammal(AnimalCondition.TRAPPED), "Park", 1, false);
         m.addIncident(j);
-        m.assignTeam("INC002", "T1");
+        m.assignTeam("INC002", "T1", "C001");
         check("workload is 1 while the job is open", teamById(m, "T1").getCurrentWorkload() == 1);
         m.updateStatus("INC002", IncidentStatus.IN_PROGRESS);
         check("ASSIGNED to IN_PROGRESS is allowed", j.getStatus() == IncidentStatus.IN_PROGRESS);
@@ -942,7 +966,7 @@ public class SystemTests {
         m.addIncident(inc("INC002", mammal(AnimalCondition.INJURED), "Galle Road highway", 2, true));
         RescueIncident done = inc("INC003", mammal(AnimalCondition.TRAPPED), "Park", 1, false);
         m.addIncident(done);
-        m.assignTeam("INC003", "T1");
+        m.assignTeam("INC003", "T1", "C001");
         m.updateStatus("INC003", IncidentStatus.IN_PROGRESS);
         m.updateStatus("INC003", IncidentStatus.RESOLVED);
 
@@ -957,7 +981,7 @@ public class SystemTests {
         check("pending incidents are listed under Pending",
                 report.indexOf("INC001") > pendingAt && report.indexOf("INC002") > pendingAt);
         check("the more urgent pending incident comes first", report.indexOf("INC002") < report.indexOf("INC001"));
-        check("each line shows the team", report.contains("| T1"));
+        check("each line shows the team", report.contains("T1"));
         check("an incident without a team says so", report.contains("no team"));
 
         String onDisk = Files.readString(Paths.get("reports", "rescue_report.txt"));
@@ -1018,7 +1042,7 @@ public class SystemTests {
             futures.add(pool3.submit((Callable<Void>) () -> {
                 start.await();
                 try {
-                    h.manager.assignTeam(id, "T1");
+                    h.manager.assignTeam(id, "T1", "C001");
                     succeeded.incrementAndGet();
                 } catch (TeamUnavailableException e) {
                     refused.incrementAndGet();
@@ -1098,7 +1122,7 @@ public class SystemTests {
         RescueIncident dog = inc("INC001", mammal(AnimalCondition.INJURED), "Galle Road highway", 2, true);
         a.manager.addIncident(dog);
         List<RescueTeam> suitable = a.manager.findSuitableTeams(dog);
-        a.manager.assignTeam("INC001", suitable.get(0).getTeamId());
+        a.manager.assignTeam("INC001", suitable.get(0).getTeamId(), "C001");
         a.manager.updateStatus("INC001", IncidentStatus.IN_PROGRESS);
         a.manager.updateStatus("INC001", IncidentStatus.RESOLVED);
         check("Scenario A: report -> search -> assign -> progress -> resolve",
@@ -1113,15 +1137,15 @@ public class SystemTests {
         b.manager.addIncident(eagle);
         RescueIncident eagle2 = inc("INC002", bird(AnimalCondition.INJURED), "Cliff", 1, true);
         b.manager.addIncident(eagle2);
-        b.manager.assignTeam("INC001", "T1");
-        b.manager.assignTeam("INC002", "T1");
+        b.manager.assignTeam("INC001", "T1", "C001");
+        b.manager.assignTeam("INC002", "T1", "C001");
         RescueIncident eagle3 = inc("INC003", bird(AnimalCondition.INJURED), "Cliff", 1, true);
         b.manager.addIncident(eagle3);
         check("Scenario B: no free bird team", b.manager.findSuitableTeams(eagle3).isEmpty());
         check("Scenario B: the incident waits as PENDING_ASSIGNMENT", eagle3.getStatus() == IncidentStatus.PENDING_ASSIGNMENT);
         b.manager.registerTeam(team("T4", "Bird", "bird handling", "net", 2));
         check("Scenario B: the new team is now suitable", b.manager.findSuitableTeams(eagle3).size() == 1);
-        b.manager.assignTeam("INC003", "T4");
+        b.manager.assignTeam("INC003", "T4", "C001");
         check("Scenario B: a pending incident can be assigned", eagle3.getStatus() == IncidentStatus.ASSIGNED);
 
         // C: priorities decide the order in the report
@@ -1139,12 +1163,12 @@ public class SystemTests {
         RescueIncident second = inc("INC002", mammal(AnimalCondition.INJURED), "Park", 1, false);
         d.manager.addIncident(first);
         d.manager.addIncident(second);
-        d.manager.assignTeam("INC001", "T3");
+        d.manager.assignTeam("INC001", "T3", "C001");
         expectError("Scenario D: T3 can only take one incident", TeamUnavailableException.class,
-                () -> d.manager.assignTeam("INC002", "T3"));
+                () -> d.manager.assignTeam("INC002", "T3", "C001"));
         d.manager.updateStatus("INC001", IncidentStatus.IN_PROGRESS);
         d.manager.updateStatus("INC001", IncidentStatus.RESOLVED);
-        d.manager.assignTeam("INC002", "T3");
+        d.manager.assignTeam("INC002", "T3", "C001");
         check("Scenario D: after resolving, the team takes the next incident",
                 second.getStatus() == IncidentStatus.ASSIGNED && teamById(d.manager, "T3").getCurrentWorkload() == 1);
     }

@@ -80,7 +80,9 @@ public class IncidentManager {
     // Assigns a rescue team and records the coordinator responsible
     public synchronized void assignTeam(String incidentId, String teamId,
                                         String coordinatorId) throws RescueException {
-
+        if (coordinatorId == null || coordinatorId.isBlank()) {
+            throw new RescueException("A coordinator ID is required to assign a team", "E11");
+        }
         RescueIncident incident = findIncident(incidentId);
         RescueTeam team = findTeam(teamId);
 
