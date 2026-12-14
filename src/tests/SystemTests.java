@@ -60,18 +60,52 @@ public class SystemTests {
         void run() throws Exception;
     }
 
+    // The real console. Threads and tasks print their own messages to System.out while the tests run,
+    // so System.out is silenced during the run (unless -Dverbose=true) and the results use OUT.
+    private static final java.io.PrintStream OUT = System.out;
+
+    private static final List<String> groupNames = new ArrayList<>();
+    private static final List<String> groupCodes = new ArrayList<>();
+    private static final List<int[]> groupCounts = new ArrayList<>();   // {passed, failed}
+    private static String currentCode = "GEN";
+    private static int currentNumber = 0;
+
+    private static String codeFor(String title) {
+        String[][] codes = {
+                {"Enums", "ENM"}, {"Animal", "ANM"}, {"Person", "PER"}, {"Equipment", "EQP"},
+                {"RescueTeam", "TEM"}, {"RescueIncident", "INC"}, {"PriorityCalculator", "PRI"},
+                {"TeamMatcher", "MAT"}, {"CsvUtil", "CSV"}, {"FileManager", "FIL"},
+                {"UC1", "UC1"}, {"UC2", "UC2"}, {"UC3", "UC3"}, {"UC4", "UC4"}, {"UC5", "UC5"},
+                {"UC6", "UC6"}, {"UC7", "UC7"}, {"UC8", "UC8"}, {"Concurrency", "CON"},
+                {"End-to-end", "E2E"}};
+        for (String[] c : codes) {
+            if (title.startsWith(c[0])) return c[1];
+        }
+        return "GEN";
+    }
+
     private static void section(String title) {
-        System.out.println();
-        System.out.println("=== " + title + " ===");
+        currentCode = codeFor(title);
+        currentNumber = 0;
+        groupNames.add(title);
+        groupCodes.add(currentCode);
+        groupCounts.add(new int[]{0, 0});
+        OUT.println();
+        OUT.println("--- " + currentCode + " | " + title + " " + "-".repeat(Math.max(3, 60 - title.length())));
     }
 
     private static void check(String name, boolean condition) {
+        currentNumber++;
+        int[] counts = groupCounts.get(groupCounts.size() - 1);
+        String id = String.format("%s-%02d", currentCode, currentNumber);
         if (condition) {
             passed++;
-            System.out.println("PASS  " + name);
+            counts[0]++;
+            OUT.println("  [PASS] " + id + "  " + name);
         } else {
             failed++;
-            System.out.println("FAIL  " + name);
+            counts[1]++;
+            OUT.println("  [FAIL] " + id + "  " + name);
         }
     }
 
@@ -83,7 +117,7 @@ public class SystemTests {
             boolean ok = type.isInstance(e);
             check(name + " -> " + e.getClass().getSimpleName(), ok);
             if (!ok) {
-                System.out.println("      expected " + type.getSimpleName() + " but got " + e);
+                OUT.println("         expected " + type.getSimpleName() + " but got " + e);
             }
         }
     }
@@ -183,6 +217,11 @@ public class SystemTests {
     // main
 
     public static void main(String[] args) throws Exception {
+        if (!Boolean.getBoolean("verbose")) {
+            System.setOut(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));
+        }
+        OUT.println("URBAN WILDLIFE RESCUE SYSTEM - AUTOMATED TEST SUITE");
+        OUT.println("Each line: [result] test-id  what is being checked");
         enumTests();
         animalTests();
         personTests();
@@ -204,10 +243,17 @@ public class SystemTests {
         concurrencyTests();
         endToEndScenarios();
 
-        System.out.println();
-        System.out.println("=====================================");
-        System.out.println(passed + " passed, " + failed + " failed, " + (passed + failed) + " total");
-        System.out.println("=====================================");
+        OUT.println();
+        OUT.println("================ SUMMARY ================");
+        OUT.println(String.format("%-5s %-45s %6s %6s %6s", "ID", "Test group", "Checks", "Pass", "Fail"));
+        for (int i = 0; i < groupNames.size(); i++) {
+            int[] c = groupCounts.get(i);
+            OUT.println(String.format("%-5s %-45s %6d %6d %6d", groupCodes.get(i), groupNames.get(i),
+                    c[0] + c[1], c[0], c[1]));
+        }
+        OUT.println("-".repeat(72));
+        OUT.println(String.format("%-51s %6d %6d %6d", "TOTAL", passed + failed, passed, failed));
+        OUT.println("RESULT: " + (failed == 0 ? "ALL TESTS PASSED" : failed + " TEST(S) FAILED"));
         if (failed > 0) {
             System.exit(1);
         }
